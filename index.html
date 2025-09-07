@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simple Inventory → Google Sheets</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #111827;
+            --muted: #334155;
+            --text: #e5e7eb;
+            --accent: #22c55e;
+            --warn: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .wrap {
+            max-width: 1100px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+
+        h1 {
+            font-size: 22px;
+            margin: 0 0 14px;
+        }
+
+        .grid {
+            display: grid;
+            gap: 10px;
+            grid-template-columns: repeat(6, 1fr);
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid #1f2937;
+            border-radius: 14px;
+            padding: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: #a3a3a3;
+            margin-bottom: 6px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #374151;
+            background: #0b1220;
+            color: var(--text);
+        }
+
+        input:focus {
+            outline: 2px solid #1d4ed8;
+            border-color: #1d4ed8;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .row>* {
+            flex: 1;
+            min-width: 170px;
+        }
+
+        button {
+            cursor: pointer;
+            border: 0;
+            padding: 10px 14px;
+            border-radius: 10px;
+        }
+
+        .btn {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn.secondary {
+            background: #334155;
+        }
+
+        .btn.success {
+            background: var(--accent);
+        }
+
+        .btn.warn {
+            background: var(--warn);
+        }
+
+        .muted {
+            color: #9ca3af;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            text-align: left;
+            font-size: 12px;
+            color: #a3a3a3;
+            border-bottom: 1px solid #1f2937;
+            padding: 8px;
+            position: sticky;
+            top: 0;
+            background: var(--card);
+            z-index: 2;
+        }
+
+        tbody td {
+            padding: 8px;
+            border-bottom: 1px solid #111827;
+        }
+
+        .right {
+            text-align: right;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #0b1220;
+            border: 1px solid #374151;
+            font-size: 12px;
+        }
+
+        .kpi {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .kpi .card {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .kpi .val {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .status {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .status .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #475569;
+        }
+
+        .status.online .dot {
+            background: var(--accent);
+        }
+
+        .queue {
+            margin-left: 8px;
+        }
+
+        .small {
+            font-size: 11px;
+            color: #9ca3af;
+        }
+
+        .sticky-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            margin: 10px 0;
+        }
+
+        .footer {
+            margin: 16px 0;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .nowrap {
+            white-space: nowrap;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .kpi {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <h1>Inventory Manager → Google Sheets</h1>
+
+        <div class="grid">
+            <!-- Form card -->
+            <div class="card" style="grid-column: span 3;">
+                <div class="row">
+                    <div>
+                        <label>Date</label>
+                        <input type="date" id="date" />
+                    </div>
+                    <div>
+                        <label>Product Name</label>
+                        <input type="text" id="name" placeholder="e.g. HDMI Cable" />
+                    </div>
+                </div>
+                <div class="row">
+                    <div>
+                        <label>Quantity (Purchased)</label>
+                        <input type="number" id="qty" min="0" step="1" placeholder="e.g. 10" />
+                    </div>
+                    <div>
+                        <label>Purchase Price (per unit)</label>
+                        <input type="number" id="pprice" min="0" step="0.01" placeholder="e.g. 120.00" />
+                    </div>
+                    <div>
+                        <label>Selling Price (per unit)</label>
+                        <input type="number" id="sprice" min="0" step="0.01" placeholder="e.g. 199.00" />
+                    </div>
+                </div>
+
+                <div class="sticky-actions">
+                    <div class="status" id="syncStatus"><span class="dot"></span><span>Offline</span>
+                        <span class="queue small" id="queueCount"></span>
+                    </div>
+                    <div class="row" style="justify-content:flex-end;">
+                        <button class="btn" id="addBtn">Add Product</button>
+                        <button class="btn secondary" id="clearForm">Clear</button>
+                    </div>
+                </div>
+                <div class="muted small">Tip: “Sold Qty” can be edited directly in the table. Remaining & Profit update
+                    automatically.</div>
+            </div>
+
+            <!-- KPIs -->
+            <div class="kpi" style="grid-column: span 3;">
+                <div class="card">
+                    <div class="small">Total Unique Products</div>
+                    <div class="val" id="kpiProducts">0</div>
+                </div>
+                <div class="card">
+                    <div class="small">Inventory Value (at cost)</div>
+                    <div class="val" id="kpiCost">0</div>
+                </div>
+                <div class="card">
+                    <div class="small">Potential Revenue</div>
+                    <div class="val" id="kpiRevenue">0</div>
+                </div>
+                <div class="card">
+                    <div class="small">Realized Profit</div>
+                    <div class="val" id="kpiProfit">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tools -->
+        <div class="card" style="margin-top:10px;">
+            <div class="row">
+                <div>
+                    <label>Search</label>
+                    <input type="text" id="search" placeholder="Type to filter by name…" />
+                </div>
+                <div>
+                    <label>Filter by Date</label>
+                    <input type="date" id="filterDate" />
+                </div>
+                <div class="nowrap" style="align-self:flex-end;">
+                    <button class="btn secondary" id="resetFilters">Reset Filters</button>
+                </div>
+                <div class="nowrap" style="align-self:flex-end; margin-left:auto;">
+                    <button class="btn success" id="exportCsv">Export CSV</button>
+                    <button class="btn" id="syncNow">Sync Queue</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="card" style="margin-top:10px;">
+            <div style="overflow:auto; max-height: 55vh;">
+                <table id="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Product Name</th>
+                            <th class="right">Qty</th>
+                            <th class="right">Purchase</th>
+                            <th class="right">Selling</th>
+                            <th class="right">Sold Qty</th>
+                            <th class="right">Remaining</th>
+                            <th class="right">Profit</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="footer">Data is stored locally in your browser and also pushed to Google Sheets when online.
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery (no CDN needed if offline—this is a tiny embedded version) -->
+    <script>
+        /*! Min jQuery-like helpers (very small) */
+        const $ = (sel, root = document) => root.querySelector(sel);
+        const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+    </script>
+
+    <script>
+        // ========= CONFIG: Set your Apps Script Web App URL here =========
+        const WEB_APP_URL = "YOUR_WEB_APP_URL_HERE"; // e.g. https://script.google.com/macros/s/AKfycb.../exec
+
+        // ========= Local storage keys =========
+        const LS_ITEMS = "inv_items_v1";
+        const LS_QUEUE = "inv_queue_v1";
+
+        // ========= State =========
+        let items = JSON.parse(localStorage.getItem(LS_ITEMS) || "[]");    // local products
+        let queue = JSON.parse(localStorage.getItem(LS_QUEUE) || "[]");    // pending network posts
+
+        // ========= Helpers =========
+        const fmt = (n) => isNaN(n) ? "-" : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+        const todayISO = () => new Date().toISOString().slice(0, 10);
+        const saveItems = () => localStorage.setItem(LS_ITEMS, JSON.stringify(items));
+        const saveQueue = () => localStorage.setItem(LS_QUEUE, JSON.stringify(queue));
+        const setStatus = (online) => {
+            const el = $("#syncStatus");
+            el.classList.toggle("online", !!online);
+            el.querySelector("span:nth-child(2)").textContent = online ? "Online" : "Offline";
+        };
+        const updateQueueCount = () => { $("#queueCount").textContent = queue.length ? `(${queue.length} pending)` : ""; };
+
+        function calcDerived(it) {
+            const remaining = Math.max(0, (Number(it.qty) || 0) - (Number(it.sold) || 0));
+            const profit = (Number(it.sold) || 0) * ((Number(it.sprice) || 0) - (Number(it.pprice) || 0));
+            return { remaining, profit };
+        }
+
+        function refreshTable() {
+            const tbody = $("#table tbody");
+            tbody.innerHTML = "";
+            const q = $("#search").value.trim().toLowerCase();
+            const fd = $("#filterDate").value;
+
+            items.forEach((it, idx) => {
+                if (q && !it.name.toLowerCase().includes(q)) return;
+                if (fd && it.date !== fd) return;
+
+                const { remaining, profit } = calcDerived(it);
+
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+        <td>${it.date}</td>
+        <td>${it.name}</td>
+        <td class="right">${fmt(it.qty)}</td>
+        <td class="right">${fmt(it.pprice)}</td>
+        <td class="right">${fmt(it.sprice)}</td>
+        <td class="right">
+          <input type="number" min="0" step="1" value="${it.sold || 0}" data-idx="${idx}" class="sold-input" style="width:90px; padding:6px; border-radius:8px; border:1px solid #374151; background:#0b1220; color:#e5e7eb;">
+        </td>
+        <td class="right">${fmt(remaining)}</td>
+        <td class="right">${fmt(profit)}</td>
+        <td>
+          <button class="btn secondary btn-small" data-action="edit" data-idx="${idx}">Edit</button>
+          <button class="btn warn btn-small" data-action="del" data-idx="${idx}">Delete</button>
+        </td>
+      `;
+                tbody.appendChild(tr);
+            });
+
+            // Hook sold qty edits
+            $$(".sold-input").forEach(inp => {
+                inp.addEventListener("input", (e) => {
+                    const i = Number(e.target.dataset.idx);
+                    let sold = Number(e.target.value) || 0;
+
+                    // 🔒 Validation: sold cannot exceed purchased qty
+                    if (sold > items[i].qty) {
+                        alert("Sold quantity cannot be greater than purchased quantity!");
+                        sold = items[i].qty;
+                        e.target.value = sold; // reset input back to max allowed
+                    }
+
+                    items[i].sold = Math.max(0, sold);
+                    saveItems();
+                    updateKPIs();
+                    refreshTable(); // re-render derived
+                });
+            });
+
+
+            // Hook actions
+            $$("#table [data-action]").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    const i = Number(e.currentTarget.dataset.idx);
+                    const action = e.currentTarget.dataset.action;
+                    if (action === "del") {
+                        if (confirm(`Delete ${items[i].name}?`)) {
+                            const deletedItem = items[i];
+
+                            // Remove locally
+                            items.splice(i, 1);
+                            saveItems();
+                            refreshTable();
+                            updateKPIs();
+
+                            // Send delete request to Google Sheets
+                            const payload = { action: "delete", name: deletedItem.name, date: deletedItem.date };
+                            pushToSheet(payload);
+                        }
+                    } else if (action === "edit") {
+                        const it = items[i];
+                        $("#date").value = it.date;
+                        $("#name").value = it.name;
+                        $("#qty").value = it.qty;
+                        $("#pprice").value = it.pprice;
+                        $("#sprice").value = it.sprice;
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                });
+            });
+        }
+
+        function updateKPIs() {
+            const filtered = items; // KPIs on all items (not filtered)
+            const unique = filtered.length;
+            const invValue = filtered.reduce((acc, it) => {
+                const { remaining } = calcDerived(it);
+                return acc + remaining * (Number(it.pprice) || 0);
+            }, 0);
+            const potential = filtered.reduce((acc, it) => {
+                const { remaining } = calcDerived(it);
+                return acc + remaining * (Number(it.sprice) || 0);
+            }, 0);
+            const realized = filtered.reduce((acc, it) => {
+                const { profit } = calcDerived(it);
+                return acc + profit;
+            }, 0);
+
+            $("#kpiProducts").textContent = fmt(unique);
+            $("#kpiCost").textContent = fmt(invValue);
+            $("#kpiRevenue").textContent = fmt(potential);
+            $("#kpiProfit").textContent = fmt(realized);
+        }
+
+        async function pushToSheet(entry) {
+            if (!WEB_APP_URL || WEB_APP_URL.includes("YOUR_WEB_APP_URL_HERE")) {
+                // Not configured yet—queue it locally
+                queue.push(entry); saveQueue(); updateQueueCount();
+                return { ok: false, queued: true, msg: "Web App URL not configured." };
+            }
+            try {
+                const res = await fetch(WEB_APP_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(entry),
+                });
+                if (!res.ok) throw new Error(await res.text());
+                return { ok: true };
+            } catch (e) {
+                // On failure, stash to retry later
+                queue.push(entry); saveQueue(); updateQueueCount();
+                return { ok: false, queued: true, msg: e.message };
+            }
+        }
+
+        async function flushQueue() {
+            if (!queue.length) return 0;
+            const copy = [...queue];
+            queue = []; saveQueue(); updateQueueCount();
+            let sent = 0;
+            for (const entry of copy) {
+                const res = await pushToSheet(entry);
+                if (!res.ok) {
+                    // push back if still failing
+                    queue.push(entry);
+                } else {
+                    sent++;
+                }
+            }
+            saveQueue(); updateQueueCount();
+            return sent;
+        }
+
+        // ========= Events =========
+        $("#addBtn").addEventListener("click", async () => {
+            const date = $("#date").value || todayISO();
+            const name = $("#name").value.trim();
+            const qty = Number($("#qty").value || 0);
+            const pprice = Number($("#pprice").value || 0);
+            const sprice = Number($("#sprice").value || 0);
+
+            if (!name) { alert("Please enter Product Name"); return; }
+            if (qty < 0 || pprice < 0 || sprice < 0) { alert("Values cannot be negative"); return; }
+
+            const newItem = { id: Date.now(), date, name, qty, pprice, sprice, sold: 0 };
+            items.push(newItem);
+            saveItems();
+            refreshTable();
+            updateKPIs();
+
+            // push to Google Sheet (date-wise)
+            const payload = {
+                date, name,
+                quantity: qty,
+                purchase_price: pprice,
+                selling_price: sprice,
+                sold_quantity: 0,
+                remaining_quantity: qty, // initial
+                profit: 0
+            };
+            const res = await pushToSheet(payload);
+            if (res.queued) alert("Saved locally. Will sync to Google Sheet when online / configured.");
+
+            // clear form (keep date)
+            $("#name").value = "";
+            $("#qty").value = "";
+            $("#pprice").value = "";
+            $("#sprice").value = "";
+            $("#name").focus();
+        });
+
+        $("#clearForm").addEventListener("click", () => {
+            $("#date").value = todayISO();
+            $("#name").value = "";
+            $("#qty").value = "";
+            $("#pprice").value = "";
+            $("#sprice").value = "";
+        });
+
+        $("#search").addEventListener("input", refreshTable);
+        $("#filterDate").addEventListener("input", refreshTable);
+        $("#resetFilters").addEventListener("click", () => {
+            $("#search").value = ""; $("#filterDate").value = ""; refreshTable();
+        });
+
+        $("#exportCsv").addEventListener("click", () => {
+            const headers = ["Date", "Product Name", "Quantity", "Purchase Price", "Selling Price", "Sold Quantity", "Remaining Quantity", "Profit"];
+            const rows = items.map(it => {
+                const d = calcDerived(it);
+                return [it.date, it.name, it.qty, it.pprice, it.sprice, it.sold || 0, d.remaining, d.profit];
+            });
+            const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = `inventory_${todayISO()}.csv`; a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        $("#syncNow").addEventListener("click", async () => {
+            const sent = await flushQueue();
+            alert(sent ? `Synced ${sent} record(s) to Google Sheet.` : "Nothing to sync or still offline.");
+        });
+
+        // Online/offline indicators
+        function updateOnlineStatus() { setStatus(navigator.onLine); }
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+
+        // Init
+        (function init() {
+            const today = todayISO();
+            if (!$("#date").value) {
+                $("#date").value = today;
+            }
+            refreshTable();
+            updateKPIs();
+            updateOnlineStatus();
+            updateQueueCount();
+        })();
+    </script>
+</body>
+
+</html>
